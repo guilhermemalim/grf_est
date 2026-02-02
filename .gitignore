@@ -1,0 +1,5 @@
+
+processed_data/*
+raw_data/*
+*.pth
+*pyc
