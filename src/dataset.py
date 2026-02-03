@@ -16,6 +16,9 @@ class FukushiDataset(Dataset):
                  trials: List[str]|None=None,
                  input_cols: List[str]|None=None,
                  target_cols: List[str]|None=None,
+                 window_size: int|None = None,
+                 window_step: int|None=None
+
     ):
         self.base_path = Path(base_path)
         
@@ -37,10 +40,18 @@ class FukushiDataset(Dataset):
         self.target_cols = target_cols
         if self.target_cols is None:
             self.target_cols = ['GRF_X', 'GRF_Y', 'GRF_Z']        
+
+        self.window_size = window_size
+        self.window_step = window_step
        
 
     def __len__(self):
         return len(self.trials)
+    
+    @staticmethod
+    def _apply_sliding_window(input_tensor, window_size, window_step):
+        unfolded = input_tensor.unfold(-1, window_size, window_step)
+        return unfolded.permute(1, 0, 2)
 
     def __getitem__(self, idx):
         subject_path = self.base_path / f'{self.trials[idx]}.pkl'
@@ -49,6 +60,10 @@ class FukushiDataset(Dataset):
         # (C, L)
         X = torch.tensor(data[self.input_cols].values.T, dtype=torch.float32)
         y = torch.tensor(data[self.target_cols].values.T, dtype=torch.float32)
+
+        if self.window_size is not None and self.window_step is not None:
+            X = self._apply_sliding_window(X, self.window_size, self.window_step)
+            y = self._apply_sliding_window(y, self.window_size, self.window_step)
 
         return X, y
 

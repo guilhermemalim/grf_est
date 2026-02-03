@@ -12,20 +12,32 @@ from src.trainer import GRFTrainer
 import matplotlib.pyplot as plt
 from pathlib import Path
 
+def vstack_collate_fn(batch):
+    # 'batch' é uma lista de tuplas (data, label)
+    X, y = zip(*batch)
+
+    X1 = torch.cat(X, dim=0)
+    y1 = torch.cat(y, dim=0)
+    
+    return X1, y1
+
 if __name__=='__main__':
     base_path = Path('./processed_data/fukushi')
     # dataset = FukushiDataset(base_path=base_path)
     # 1. Preparar Datasets (Train / Val Split)
     # Vamos separar 80% para treino e 20% para validação
-    full_dataset = FukushiDataset(base_path=base_path)
+    full_dataset = FukushiDataset(
+        base_path=base_path,
+        window_size=150, window_step=75
+    )
 
     train_size = int(0.8 * len(full_dataset))
     val_size = len(full_dataset) - train_size
     train_subset, val_subset = random_split(full_dataset, [train_size, val_size])
 
     # 2. DataLoaders
-    train_loader = DataLoader(train_subset, batch_size=64, shuffle=True)
-    val_loader = DataLoader(val_subset, batch_size=64, shuffle=False)
+    train_loader = DataLoader(train_subset, batch_size=64, shuffle=True, collate_fn=vstack_collate_fn)
+    val_loader = DataLoader(val_subset, batch_size=64, shuffle=False, collate_fn=vstack_collate_fn)
 
     # 3. Configuração do Modelo
     input_channels = len(full_dataset.input_cols) # 18
